@@ -1,0 +1,38 @@
+{
+  "name": "agy-deck",
+  "version": "0.5.0",
+  "description": "Terminal interface for Antigravity CLI with a project browser, session history and usage metrics.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "agy-deck": "./bin/agy-deck.mjs"
+  },
+  "files": [
+    "bin",
+    "plugin",
+    "src",
+    "README.md",
+    "README_CN.md",
+    "LICENSE",
+    "docs/images"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "doctor": "node bin/agy-deck.mjs doctor",
+    "preview:statusline": "node bin/agy-deck.mjs statusline --preview",
+    "preview:cockpit": "node bin/agy-deck.mjs --demo --snapshot --width 116 --height 30 --focus 4",
+    "preview:sidebar": "node bin/agy-deck.mjs sidebar --demo --snapshot"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "cli",
+    "tui",
+    "statusline",
+    "plugin",
+    "swarm"
+  ]
+}

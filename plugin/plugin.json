@@ -1,0 +1,6 @@
+{
+  "name": "agy-deck",
+  "displayName": "AGY Deck",
+  "version": "0.1.0",
+  "description": "Collects local tool activity, changed paths and task updates for agy-deck."
+}
