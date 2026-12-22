@@ -16,20 +16,29 @@ Run from the repository root.
 npm pack
 npm install -g ./agy-deck-0.5.0.tgz
 agy-deck doctor
+agy-deck install-shell
 agy-deck language en
-agy-deck
 ```
 
-Pass arguments to `agy` after `--`. For example, `agy-deck -- -c` continues the previous conversation.
+Open a new Zsh, Bash or PowerShell terminal and run `agy`. Use `agy -c` to continue the previous conversation or `agy --raw` to run the native CLI. Piped input, `agy --version` and native subcommands such as `agy login` go directly to Antigravity CLI.
+
+```sh
+agy
+agy -c --model MODEL
+agy -r CONVERSATION_ID
+agy -i "Review the current diff" --sandbox
+```
+
+`install-shell` adds a function to the shell profile. In Windows Terminal, run it from PowerShell. To select a specific profile, set `$env:AGY_DECK_SHELL_RC = $PROFILE` first. Run `agy-deck uninstall-shell` before removing the package.
 
 ## Terminal modes
 
 | Environment | Command | Layout |
 | --- | --- | --- |
-| macOS or Linux with tmux 3.2+ | `agy-deck` | Five regions in one terminal, minimum 60 columns × 20 rows |
+| macOS or Linux with tmux 3.2+ | `agy` | Five regions in one terminal, minimum 60 columns × 20 rows |
 | macOS or Linux | `agy-deck --split --backend tmux` | Two tmux panes |
 | iTerm2 on macOS or WezTerm on macOS/Linux | `agy-deck --backend iterm2` or `agy-deck --backend wezterm` | Two terminal panes |
-| Windows Terminal with `wt.exe` and `agy.exe` | `agy-deck --backend wt` | Native CLI on the left, sidebar on the right |
+| Windows Terminal with `wt.exe` and `agy.exe` | `agy` | Native CLI on the left, sidebar on the right |
 | Any terminal | `agy-deck --backend standalone` | Prints two commands to run in separate panes |
 
 Install tmux with `brew install tmux` on macOS, `sudo apt install tmux` on Debian/Ubuntu or `sudo dnf install tmux` on Fedora. On Windows, the five-region layout requires WSL with Node.js, `agy` and tmux installed inside the Linux distribution.
@@ -62,14 +71,12 @@ The status line reports context usage (`Ctx`), cache hit rate (`Hit`) and tokens
 
 Settings, bookmarks and session files are stored in `~/.config/agy-deck` on macOS/Linux and `%APPDATA%\agy-deck` on Windows. Set `AGY_CONFIG_DIR` to override this location. Runtime files may contain local paths, commands and conversation summaries.
 
-The default launcher uses per-session settings. Two optional integrations change local files.
+The default launcher uses per-session settings. The following commands update local files.
 
 | Command | Effect | Undo |
 | --- | --- | --- |
-| `agy-deck install` | Copies the plugin and backs up the previous `statusLine` before updating `~/.gemini/antigravity-cli/settings.json` | `agy-deck uninstall` |
+| `agy-deck install` | Installs the shell function, copies the plugin and backs up the previous `statusLine` before updating `~/.gemini/antigravity-cli/settings.json` | `agy-deck uninstall` |
 | `agy-deck install-shell` | Adds an `agy` function to the Bash, Zsh or PowerShell profile. Use `agy --raw` to bypass it | `agy-deck uninstall-shell` |
-
-To target the current PowerShell profile, set `$env:AGY_DECK_SHELL_RC = $PROFILE` before installing or removing the shell function.
 
 ## Development
 

@@ -7,12 +7,13 @@ import { isValidTheme, themeNames } from '../src/core/themes.mjs';
 import { detectBestBackend, launchBackend } from '../src/backends/index.mjs';
 import { handleTmuxCycle, hasTmux } from '../src/backends/tmux.mjs';
 import { runStatusLineCli } from '../src/statusline/index.mjs';
+import { nativeOptions } from '../src/launcher/arguments.mjs';
 import { runAgyRunner } from '../src/launcher/agy-runner.mjs';
 import { runSidebarCli } from '../src/tui/sidebar.mjs';
 import { runCockpitCli } from '../src/tui/cockpit.mjs';
 import { runFramedNativeCli } from '../src/tui/framed-native.mjs';
 import { BIN_PATH, installDeck, runDoctor, uninstallDeck } from '../src/install/index.mjs';
-import { getDefaultShellRc, installShellHook, uninstallShellHook } from '../src/install/shell.mjs';
+import { shellProfiles, installShellHook, uninstallShellHook } from '../src/install/shell.mjs';
 
 const VERSION = '0.5.0';
 const HELP = `agy-deck v${VERSION} — Terminal interface for Antigravity CLI
@@ -24,8 +25,8 @@ Usage:
   agy-deck run [options] [-- agy args]  Run native agy runner
   agy-deck sidebar [options]            Run right dual-card TUI pane (split mode)
   agy-deck statusline [options]         Render Area 3 statusLine card (official stdin JSON)
-  agy-deck install                      Install optional read-only plugin & backup/set statusLine
-  agy-deck uninstall                    Remove plugin & restore original statusLine
+  agy-deck install                      Set up interactive agy, the plugin and statusLine
+  agy-deck uninstall                    Remove shell hook and plugin, restore statusLine
   agy-deck install-shell                Make \`agy\` (incl. -c, --dangerously-skip-permissions, etc.) launch agy-deck
   agy-deck uninstall-shell              Remove the \`agy\` shell wrapper cleanly
   agy-deck doctor                       Check Node, sqlite, agy, tmux, and backends
@@ -143,38 +144,27 @@ if (sub === '_tmux-cycle') {
     height: opts.height || null,
     focusArea: opts.focus === 5 ? 5 : 4,
   });
-} else if (sub === 'install') {
-  const res = installDeck();
-  process.stdout.write([
-    'agy-deck installed cleanly (zero client patching):',
-    `  Plugin:     ${res.pluginDir}`,
-    `  Settings:   ${res.settingsPath}`,
-    `  Backup:     ${res.backupPath}`,
-    `  statusLine: ${res.command}`,
-    '',
-    'Run `agy-deck uninstall` anytime to restore your exact original statusLine.',
-    '',
-  ].join('\n'));
-} else if (sub === 'install-shell') {
-  const res = installShellHook(getDefaultShellRc(), { nodeBin: process.execPath, binPath: BIN_PATH });
-  process.stdout.write([
-    `agy-deck shell hook installed in ${res.rcPath}`,
-    'Open a new terminal to load the shell hook.',
-    'Interactive agy commands now use agy-deck.',
-    'Use `agy --raw ...` anytime to bypass to bare native agy.',
-    '',
-  ].join('\n'));
-} else if (sub === 'uninstall-shell') {
-  const res = uninstallShellHook(getDefaultShellRc());
-  process.stdout.write(`agy-deck shell hook ${res.removed ? 'removed from' : 'not found in'} ${res.rcPath}\n`);
-} else if (sub === 'uninstall') {
-  const res = uninstallDeck();
-  process.stdout.write([
-    'agy-deck uninstalled:',
-    `  Removed plugin: ${res.pluginDir}`,
-    `  Restored statusLine: ${res.restored ? 'yes' : 'no backup found'}`,
-    '',
-  ].join('\n'));
+} else if (sub === 'install' || sub === 'install-shell') {
+  const profiles = shellProfiles();
+  if (sub === 'install') {
+    const res = installDeck();
+    process.stdout.write(`Plugin: ${res.pluginDir}\nSettings: ${res.settingsPath}\nBackup: ${res.backupPath}\n`);
+  }
+  for (const rc of profiles) {
+    installShellHook(rc, { binPath: BIN_PATH });
+    process.stdout.write(`Installed agy function in ${rc}\n`);
+  }
+  process.stdout.write('Open a new terminal and run agy. Use agy --raw for the native CLI.\n');
+} else if (sub === 'uninstall' || sub === 'uninstall-shell') {
+  for (const rc of shellProfiles()) {
+    const res = uninstallShellHook(rc);
+    if (res.removed) process.stdout.write(`Removed agy function from ${rc}\n`);
+  }
+  if (sub === 'uninstall') {
+    const res = uninstallDeck();
+    process.stdout.write(`Removed plugin: ${res.pluginDir}\nRestored statusLine: ${res.restored}\n`);
+  }
+  process.stdout.write('Open a new terminal to use the native agy command.\n');
 } else if (sub === 'doctor') {
   const { ok, checks } = await runDoctor();
   for (const c of checks) {
@@ -215,15 +205,13 @@ if (sub === '_tmux-cycle') {
   process.exitCode = 1;
 } else if (!opts.split && (opts.demo || opts.snapshot || ((!opts.backend || opts.backend === 'auto') && hasTmux()))) {
   if (!opts.demo && !opts.snapshot) {
-    const resume = opts.rest.findIndex(arg => /^(?:-r|--resume|--conversation)(?:=|$)/.test(arg));
-    if (resume >= 0) {
-      const id = opts.rest[resume].split('=')[1] || opts.rest[resume + 1];
-      if (conversationOwner(id)) {
-        process.stderr.write(cfg.language === 'en'
-          ? 'This conversation is already open. Return to its window.\n'
-          : '该对话已打开，请返回原窗口继续。\n');
-        process.exit(1);
-      }
+    const resume = Array.from(nativeOptions(opts.rest)).find(opt =>
+      ['-r', '--resume', '--conversation'].includes(opt.name));
+    if (resume?.value && conversationOwner(resume.value)) {
+      process.stderr.write(cfg.language === 'en'
+        ? 'This conversation is already open. Return to its window.\n'
+        : '该对话已打开，请返回原窗口继续。\n');
+      process.exit(1);
     }
   }
   await runFramedNativeCli({

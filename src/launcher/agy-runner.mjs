@@ -1,3 +1,4 @@
+import { nativeOptions } from './arguments.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, watch } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -54,7 +55,9 @@ export function writeSessionSettings({
 const STICKY_FLAGS = new Set(['--dangerously-skip-permissions', '--sandbox']);
 
 export function extractStickyFlags(args = []) {
-  return args.filter(a => STICKY_FLAGS.has(a));
+  return Array.from(nativeOptions(args))
+    .filter(({ name, value }) => STICKY_FLAGS.has(name) && value === undefined)
+    .map(({ name }) => name);
 }
 
 export function buildRestartArgs(control, telemetry, stickyFlags = []) {
@@ -174,7 +177,7 @@ export async function runAgyRunner({
   };
 
   const withSessionSettings = rawArgs => {
-    if (rawArgs.includes('--settings')) return rawArgs;
+    if (Array.from(nativeOptions(rawArgs)).some(opt => opt.name === '--settings')) return rawArgs;
     const cfg = loadConfig(env);
     const settingsPath = writeSessionSettings({
       runtimeDir,

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { windowsTerminalArgs } from '../src/backends/wt.mjs';
 import { standaloneCommands } from '../src/backends/standalone.mjs';
-import { installShellHook, uninstallShellHook, MARKER_START } from '../src/install/shell.mjs';
+import { buildPowerShellHook, installShellHook, uninstallShellHook, MARKER_START } from '../src/install/shell.mjs';
 
 const launch = {
   binPath: "C:\\Program Files\\O'Brien\\agy-deck.mjs",
@@ -64,4 +64,31 @@ test('PowerShell hook preserves existing CRLF profiles in both Windows encodings
     uninstallShellHook(profile);
     assert.deepEqual(readFileSync(profile), original);
   }
+});
+
+test('PowerShell forwards interactive flags through the agy function', {
+  skip: process.platform !== 'win32',
+}, t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'deck pwsh '));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const binPath = join(tmp, 'launcher.mjs');
+  writeFileSync(binPath, 'console.log(JSON.stringify(process.argv.slice(2)))');
+  // CI captures stdin and stdout. Simulate console handles for this routing test.
+  const hook = buildPowerShellHook({ binPath })
+    .replace('[Console]::IsInputRedirected', '$false')
+    .replace('[Console]::IsOutputRedirected', '$false');
+  const script = join(tmp, 'launch.ps1');
+  writeFileSync(script, '\ufeff' + [
+    '$ErrorActionPreference = "Stop"', hook, 'agy',
+    'agy -c --model flash --add-dir "project folder"',
+    'agy -i "-h" --sandbox', 'agy -r sample',
+  ].join('\r\n'));
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', script], {
+    encoding: 'utf8', env: { ...process.env, AGY_DECK_INSIDE: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line)), [
+    ['--'], ['--', '-c', '--model', 'flash', '--add-dir', 'project folder'],
+    ['--', '-i', '-h', '--sandbox'], ['--', '-r', 'sample'],
+  ]);
 });
