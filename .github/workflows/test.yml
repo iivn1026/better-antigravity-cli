@@ -26,4 +26,35 @@ jobs:
       - run: npm test
       - run: node bin/agy-deck.mjs --demo --snapshot --no-color
       - run: node bin/agy-deck.mjs --backend standalone
-      - run: npm pack --dry-run
+      - name: Verify user installation in Bash
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export AGY_DECK_SHELL_RC="$RUNNER_TEMP/test.bashrc"
+          npm pack
+          npm install -g --prefix "$HOME/.local" ./agy-deck-0.5.0.tgz
+          "$HOME/.local/bin/agy-deck" install-shell
+          bash -c 'source "$AGY_DECK_SHELL_RC" && test "$(type -t agy)" = function'
+          "$HOME/.local/bin/agy-deck" --demo --snapshot --no-color
+          "$HOME/.local/bin/agy-deck" uninstall-shell
+          test ! -s "$AGY_DECK_SHELL_RC"
+          npm uninstall -g --prefix "$HOME/.local" agy-deck
+          test ! -e "$HOME/.local/bin/agy-deck"
+      - name: Verify user installation in PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:AGY_DECK_SHELL_RC = Join-Path $env:RUNNER_TEMP 'test profile.ps1'
+          npm.cmd pack
+          npm.cmd install -g --prefix "$env:APPDATA\npm" .\agy-deck-0.5.0.tgz
+          $deck = "$env:APPDATA\npm\agy-deck.cmd"
+          & $deck install-shell
+          . $env:AGY_DECK_SHELL_RC
+          Get-Command agy -CommandType Function
+          & $deck --demo --snapshot --no-color
+          & $deck uninstall-shell
+          if (Get-Content $env:AGY_DECK_SHELL_RC) { throw 'Profile not restored' }
+          npm.cmd uninstall -g --prefix "$env:APPDATA\npm" agy-deck
+          if (Test-Path $deck) { throw 'Launcher still installed' }

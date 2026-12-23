@@ -8,19 +8,36 @@ agy-deck is a third-party terminal interface for Antigravity CLI. It runs the na
 
 ## Installation
 
-Requires Node.js 20 or later and npm. For interactive sessions, install Antigravity CLI, sign in and check that `agy` is on `PATH`.
+Requires Node.js 20+, npm and a signed-in Antigravity CLI. Check `node -v` and `agy --version` first. The five-region layout on macOS and Linux requires tmux 3.2+ (see Terminal modes).
 
-Run from the repository root.
+Extract the GitHub ZIP or clone the repository. Open a terminal in the directory containing `package.json` and follow the instructions for your platform.
+
+### macOS / Linux · Zsh or Bash
 
 ```sh
 npm pack
-npm install -g ./agy-deck-0.5.0.tgz
-agy-deck doctor
-agy-deck install-shell
-agy-deck language en
+npm install -g --prefix "$HOME/.local" ./agy-deck-0.5.0.tgz
+"$HOME/.local/bin/agy-deck" install-shell
 ```
 
-Open a new Zsh, Bash or PowerShell terminal and run `agy`. Use `agy -c` to continue the previous conversation or `agy --raw` to run the native CLI. Piped input, `agy --version` and native subcommands such as `agy login` go directly to Antigravity CLI.
+If npm reported `EACCES: permission denied, mkdir '/usr/local/lib/node_modules/agy-deck'` and `agy-deck-0.5.0.tgz` is already in this directory, start at the second line. The user prefix applies only to this installation. No `sudo` is required.
+
+### Windows · PowerShell in Windows Terminal
+
+```powershell
+npm.cmd pack
+npm.cmd install -g --prefix "$env:APPDATA\npm" .\agy-deck-0.5.0.tgz
+$env:AGY_DECK_SHELL_RC = $PROFILE
+& "$env:APPDATA\npm\agy-deck.cmd" install-shell
+```
+
+Windows PowerShell 5.1 and PowerShell 7 use separate profiles. Install from the version you normally use.
+
+### Verify
+
+Open a new terminal using the same shell and run `agy`. Expect five regions with tmux or two panes in Windows Terminal. Use `agy -c` to continue a conversation or `agy --raw` for the native CLI. `agy --version` reports the native version.
+
+`install-shell` registers an `agy` function in the shell profile. If the native CLI still opens, check for a function with `type agy` in Zsh or Bash, or `Get-Command agy` in PowerShell. If `agy-deck` is outside your `PATH`, use the full path in the last installation command with `--version`, `doctor` or `language en` in place of `install-shell`. Plugin and global status line warnings from `doctor` are expected with the shell-only setup.
 
 ```sh
 agy
@@ -28,8 +45,6 @@ agy -c --model MODEL
 agy -r CONVERSATION_ID
 agy -i "Review the current diff" --sandbox
 ```
-
-`install-shell` adds a function to the shell profile. In Windows Terminal, run it from PowerShell. To select a specific profile, set `$env:AGY_DECK_SHELL_RC = $PROFILE` first. Run `agy-deck uninstall-shell` before removing the package.
 
 ## Terminal modes
 
@@ -77,6 +92,25 @@ The default launcher uses per-session settings. The following commands update lo
 | --- | --- | --- |
 | `agy-deck install` | Installs the shell function, copies the plugin and backs up the previous `statusLine` before updating `~/.gemini/antigravity-cli/settings.json` | `agy-deck uninstall` |
 | `agy-deck install-shell` | Adds an `agy` function to the Bash, Zsh or PowerShell profile. Use `agy --raw` to bypass it | `agy-deck uninstall-shell` |
+
+## Uninstall
+
+For the installation above, run the commands for your platform and open a new terminal. If you ran `agy-deck install`, replace `uninstall-shell` with `uninstall` to remove the plugin and restore the previous status line. Settings, bookmarks and runtime files remain in the configuration directory.
+
+macOS / Linux
+
+```sh
+"$HOME/.local/bin/agy-deck" uninstall-shell
+npm uninstall -g --prefix "$HOME/.local" agy-deck
+```
+
+Windows PowerShell
+
+```powershell
+$env:AGY_DECK_SHELL_RC = $PROFILE
+& "$env:APPDATA\npm\agy-deck.cmd" uninstall-shell
+npm.cmd uninstall -g --prefix "$env:APPDATA\npm" agy-deck
+```
 
 ## Development
 
